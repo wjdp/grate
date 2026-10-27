@@ -362,14 +362,21 @@ export const playtimeCorrection = sqliteTable(
     playedFrom: text().notNull(),
     playedTo: text().notNull(),
     note: text(),
+    sourceRef: text(),
     createdAt: datetime()
       .notNull()
       .$defaultFn(() => new Date()),
+    editedAt: datetime(),
   },
   (table) => [
     index("PlaytimeCorrection_provider_providerId_idx").on(
       table.provider,
       table.providerId,
+    ),
+    uniqueIndex("PlaytimeCorrection_provider_providerId_sourceRef_key").on(
+      table.provider,
+      table.providerId,
+      table.sourceRef,
     ),
     check("PlaytimeCorrection_minutes_positive", sql`${table.minutes} > 0`),
   ],

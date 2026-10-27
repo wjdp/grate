@@ -176,6 +176,22 @@ export function resolveFuzzyDateRange(
   return { from, to, earliest, latest, toEarliest };
 }
 
+// Only minute precision carries an instant; a calendar date, month or year
+// means the same span to the player whichever zone it is read in.
+export function convertFuzzyDate(
+  input: string | FuzzyDate,
+  fromTimezone: string,
+  toTimezone: string,
+): string {
+  const value = asFuzzyDate(input);
+  if (value.precision !== "minute") return value.text;
+  const { earliest } = resolveFuzzyDate(value, fromTimezone);
+  const converted = DateTime.fromJSDate(earliest, {
+    zone: toTimezone,
+  }).toFormat("yyyy-MM-dd'T'HH:mm");
+  return value.approximate ? `${converted}~` : converted;
+}
+
 export function compareFuzzyDates(
   left: string | FuzzyDate,
   right: string | FuzzyDate,

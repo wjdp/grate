@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareFuzzyDates,
+  convertFuzzyDate,
   FuzzyDateError,
   formatFuzzyDate,
   formatFuzzyDateRange,
@@ -150,6 +151,29 @@ describe("resolveFuzzyDateRange", () => {
   it("rejects a reversed range after resolution", () => {
     expect(() => resolveFuzzyDateRange("2020-11", "2020-10", "UTC")).toThrow(
       "ends before it starts",
+    );
+  });
+});
+
+describe("convertFuzzyDate", () => {
+  it("moves a minute-precision date into another zone", () => {
+    expect(convertFuzzyDate("2024-07-01T22:00", "UTC", "Europe/London")).toBe(
+      "2024-07-01T23:00",
+    );
+  });
+
+  it("keeps the approximation marker", () => {
+    expect(convertFuzzyDate("2024-07-01T17:35~", "Europe/London", "UTC")).toBe(
+      "2024-07-01T16:35~",
+    );
+  });
+
+  it("leaves calendar precision as written", () => {
+    expect(convertFuzzyDate("2024-07-01", "UTC", "Pacific/Auckland")).toBe(
+      "2024-07-01",
+    );
+    expect(convertFuzzyDate("2024-07~", "UTC", "Pacific/Auckland")).toBe(
+      "2024-07~",
     );
   });
 });

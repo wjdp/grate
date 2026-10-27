@@ -24,7 +24,7 @@ import {
 import { getSettings } from "~~/server/services/settings";
 import { invalidRequest, notFound } from "~~/server/utils/serviceError";
 
-interface ProviderRowRef {
+export interface ProviderRowRef {
   provider: PlaytimeProvider;
   providerId: number;
 }
@@ -61,7 +61,7 @@ async function providerRowsOf(gameId: number): Promise<ProviderRowRef[]> {
   ];
 }
 
-function snapshotsOf(row: ProviderRowRef): PlaytimeSnapshot[] {
+export function snapshotsOf(row: ProviderRowRef): PlaytimeSnapshot[] {
   if (row.provider === "steam") {
     return db
       .select({
@@ -303,7 +303,7 @@ export async function updatePlaytimeCorrection(
   );
   const saved = db
     .update(playtimeCorrection)
-    .set(updated)
+    .set({ ...updated, editedAt: now })
     .where(eq(playtimeCorrection.id, correctionId))
     .returning()
     .get();

@@ -57,7 +57,7 @@ export interface DerivedTimeline {
   baselineLastPlayed: Date | null;
 }
 
-interface ObservedDelta {
+export interface ObservedDelta {
   snapshotId: number | null;
   minutes: number;
   endedAfter: Date;
@@ -95,7 +95,7 @@ function orderedSnapshots(snapshots: PlaytimeSnapshot[]): PlaytimeSnapshot[] {
   return [...snapshots].sort(byObservationOrder);
 }
 
-function observeDeltas(snapshots: PlaytimeSnapshot[]): ObservedDelta[] {
+export function observeDeltas(snapshots: PlaytimeSnapshot[]): ObservedDelta[] {
   const ordered = orderedSnapshots(snapshots);
   const deltas: ObservedDelta[] = [];
   for (let index = 1; index < ordered.length; index++) {
@@ -124,7 +124,7 @@ function observeDeltas(snapshots: PlaytimeSnapshot[]): ObservedDelta[] {
   return deltas;
 }
 
-function baselineSnapshot(snapshots: PlaytimeSnapshot[]) {
+export function baselineSnapshot(snapshots: PlaytimeSnapshot[]) {
   const first = orderedSnapshots(snapshots)[0];
   if (!first || first.timestampStart !== null || first.playtimeMinutes <= 0) {
     return null;

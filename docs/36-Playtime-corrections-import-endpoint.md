@@ -61,18 +61,30 @@ Options as query parameters:
 
 ## Matching
 
-Pure planner, `planCorrectionImport(document, snapshots, existingCorrections, settings, now)`, returns one outcome per session. No DB access, so it is tested directly. Sessions are processed in `playedTo` order.
+`planCorrectionImport` in `server/services/playtimeCorrectionImport.ts` is pure: sessions, snapshots, stored corrections, options and timezones in, a plan out. Sessions are converted to the server's zone, then placed in `playedTo` order. Each gets a **placement** (where the evidence puts it) and an **action** (what happens to the stored row).
 
-1. **Existing.** Same `(provider, providerId, sourceRef)` already stored → `unchanged` if the placement matches what the plan would produce; `conflict` if it differs and the row has been edited in the form (`editedAt` set), nothing written; otherwise `updated`.
-2. **Pending.** `playedTo` latest bound after the latest snapshot's `timestampEnd` → `pending`, nothing written. Re-import later.
-3. **Baseline.** `playedTo` latest bound at or before the baseline row's `timestampEnd` → baseline correction. Capacity is the baseline total less what is already claimed; overflow is `capped` (minutes reduced, shortfall reported) or, with `overflow=manual`, the overflow minutes become a manual correction alongside it.
-4. **Several deltas.** Session span overlaps more than one positive delta's window → `anchored`, nothing written.
-5. **One delta.** `playedTo` inside `[windowStart − tolerance, windowEnd + tolerance]` of exactly one positive delta → correction on that row. Several sessions on one row split it; `minutes` summing past capacity → `capped`. Omitted minutes → whole remaining capacity.
-6. **Nothing.** → `unmatched`, or a manual correction with `unmatched=manual`.
+Placement, first rule that applies, all on `playedTo`'s earliest instant:
 
-Validation (`assertPlacementIsPossible`) still runs on every write; a failure is `rejected` with its message, and the rest of the import continues.
+1. **`rejected`**: a date that won't resolve (e.g. inside a DST gap), or pre-history / manual with no `minutes`.
+2. **`pending`**: after the latest snapshot's `timestampEnd`. Re-import later.
+3. **`baseline`**: at or before the baseline row's `timestampEnd`. Capacity is the baseline total less what is already claimed. Minutes past it are `cappedMinutes` (the correction takes what is left); with `overflow=manual` the whole session becomes `manual` instead, so one session stays one row.
+4. **`anchored`**: the span overlaps more than one positive delta window. Nothing written.
+5. **`delta`**: inside `[windowStart − tolerance, windowEnd]` of a positive delta. Tolerance only widens the start: a correction may never end after the store observed it. Several sessions split a delta; past capacity is capped. Omitted minutes take the whole remainder.
+6. **`unmatched`**, or `manual` with `unmatched=manual`.
 
-Documents' `sourceRef`s that are stored but absent from this import are reported as `orphaned`, never deleted.
+The planner enforces the same invariants as `assertPlacementIsPossible` (capacity, not after the observation, not in the future), so writes skip it.
+
+Action, against a stored row with the same `sourceRef`:
+
+| Stored row | Plan writes | Action |
+| --- | --- | --- |
+| none | yes / no | `created` / `none` |
+| any | no | `kept`: never deleted by a later import |
+| same values | yes | `unchanged` |
+| different, `editedAt` set | yes | `conflict`: left as is |
+| different | yes | `updated` |
+
+Stored corrections without a `sourceRef`, or whose `sourceRef` is not in the document, count against capacity; the latter are also listed as `orphaned`, never deleted.
 
 ## Response
 
@@ -80,9 +92,10 @@ Documents' `sourceRef`s that are stored but absent from this import are reported
 {
   game: { id, name },
   dryRun,
-  outcomes: [{ sourceRef, outcome, snapshotId, minutes, cappedMinutes?, correctionId?, message? }],
-  summary: { [outcome]: count },
-  baseline: { snapshotId, capacity, claimed, remainder }
+  sessions: [{ sourceRef, placement, action, snapshotId, minutes, cappedMinutes, correctionId, message }],
+  summary: { placement: { [placement]: count }, action: { [action]: count } },
+  orphaned: [{ sourceRef, correctionId }],
+  baseline: { snapshotId, capacity, claimed, remainder } | null
 }
 ```
 
@@ -101,9 +114,9 @@ Evidence stays in `note`; no JSON column.
 
 1. Migration and Drizzle schema for `sourceRef` and `editedAt`; PATCH sets `editedAt`.
 2. Document schema, fuzzy datetime timezone conversion (in `shared/fuzzyDate`).
-3. `planCorrectionImport` with tests per outcome. Fixtures in `test/fixtures/corrections/`, hand-converted to v1 from trimmed copies of both documents, against snapshot rows copied from `dev.db`. Cyberpunk (GOG deltas, baseline 11336) exercises delta matching, splits and overflow; Satisfactory (baseline 9051 bounded at `2024-10-25T20:36:52Z`, delta +30 on `2026-10-27`) exercises baseline fill and `pending`.
+3. `planCorrectionImport` with tests per outcome. Fixtures in `test/fixtures/corrections.ts`, real sessions from both documents against snapshot rows copied from `dev.db`. Cyberpunk (GOG deltas, baseline 11336) exercises delta matching, splits and overflow; Satisfactory (baseline 9051 bounded at `2024-10-25T20:36:52Z`, delta +30 on `2026-10-27`) exercises baseline fill and `pending`.
 4. Apply step and endpoint; reuse `snapshotsOf` / `providerRowsOf` from `playtimeCorrections.ts`.
 5. Rewrite `tmp/satisfactory-save-sessions.py` to emit v1: drop DB reads, `grateGameId`, `claim`, `storeMinutes`. Delete `tmp/import-corrections.py`. The Cyberpunk generators are left alone.
-6. Dry-run the Satisfactory document against `dev.db`: 71 baseline, 1 `pending`.
+6. Dry-run the Satisfactory document against a migrated copy of `dev.db`: 71 `baseline` (8856 of 9051 min, 195 undated), and tonight's sitting `anchored`, since Steam had reported it across the 22:00 and 23:00 polls by then.
 
 Out of scope, per 34: in-app paste, CLI, MCP, moving generators into `bin/parsers/`.

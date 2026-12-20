@@ -1,4 +1,4 @@
-import { createEventStream, type H3Event } from "h3";
+import { appendResponseHeader, createEventStream, type H3Event } from "h3";
 import { createHooks } from "hookable";
 import type { SseMessageMap, SseMessageType } from "#shared/sse";
 
@@ -20,7 +20,7 @@ export const useSse = (event: H3Event, busName: string = defaultBusName) => {
   // Used by Nginx to disable response buffering
   appendResponseHeader(event, "X-Accel-Buffering", "no");
 
-  sseHooks.hook(
+  const unregister = sseHooks.hook(
     busName,
     <T extends SseMessageType>(type: T, data: SseMessageMap[T]) => {
       console.log("got", type, data, "on", busName);
@@ -32,6 +32,8 @@ export const useSse = (event: H3Event, busName: string = defaultBusName) => {
       });
     },
   );
+
+  eventStream.onClosed(unregister);
 
   const { push } = useSseEvent(busName);
 

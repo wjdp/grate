@@ -5,7 +5,7 @@ status: todo
 
 # Provider fault banners
 
-Scaffold written 2026-09-02. Motivated by [28](28-Steam-QR-login.md): an unattended instance must not lose Steam syncing silently. Applies to every provider.
+Scaffold written 2026-09-02. Motivated by the Steam auth incident recorded in [32](32-Steam-auth-after-the-hijack-flag.md): an unattended instance must not lose Steam syncing silently. Applies to every provider.
 
 ## Problem
 
@@ -15,7 +15,7 @@ Scaffold written 2026-09-02. Motivated by [28](28-Steam-QR-login.md): an unatten
 
 ## Sketch (to flesh out)
 
-- **Fault model**: per-provider state derived on request, not stored: `ok | expiring | expired | erroring`. `expiring`/`expired` from token expiry columns; `erroring` from the last N task runs for that provider failing (task history already exists). Lives in `server/providers/health.ts` beside `server/providers/jobs.ts`, exposed as `GET /api/providers/health`.
+- **Fault model**: per-provider state derived on request, not stored: `ok | expiring | expired | erroring`. `expiring`/`expired` from token expiry columns; `erroring` from the last N `ProviderRun` rows for that provider failing (`server/services/providerRuns.ts`, added 2026-12-20; the providers page already shows the last successful sync from it). Lives in `server/providers/health.ts` beside `server/providers/jobs.ts`, exposed as `GET /api/providers/health`.
 - **Banner**: `AppProviderFaultBanner` in the default layout above page content, one line per faulted provider, severity colour, link to `/providers/<id>`. Dismiss per fault key (`provider:state:expiresAt`) in local storage so a known fault does not nag but a new one does.
 - **Providers page**: same data drives the per-provider status chips, replacing ad-hoc `hasApiKey`/expiry text.
 - **Refresh**: fetch on layout mount and after any provider task finishes (task SSE already reaches the client via `AppTaskIndicator`).
@@ -24,5 +24,4 @@ Scaffold written 2026-09-02. Motivated by [28](28-Steam-QR-login.md): an unatten
 ## Open items
 
 - Thresholds: what counts as `expiring` per provider (Steam 14 days per doc 28; Epic/GOG token lifetimes to check).
-- Whether `erroring` needs a task-history query or a `lastError` column on each `<Provider>User` row.
 - Dismiss UX: local storage vs a `UserSettings` row.

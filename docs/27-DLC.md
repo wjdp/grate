@@ -5,7 +5,7 @@ status: todo
 
 # DLC
 
-Written 2026-09-02 against `8d65e2f`. Depends on [28](28-Steam-QR-login.md) for Steam ownership; GOG and Epic parts stand alone.
+Written 2026-09-02 against `8d65e2f`. Depends on [32](32-Steam-auth-after-the-hijack-flag.md) for Steam ownership; GOG and Epic parts stand alone.
 
 ## Problem
 

@@ -57,11 +57,7 @@ export function getGameIconUrl(game: GameWithProviders): string | null {
 }
 
 export type GameActionId =
-  | "go-to"
-  | "set-state"
-  | "toggle-hidden"
-  | "play"
-  | "open-store";
+  "go-to" | "set-state" | "toggle-hidden" | "play" | "open-store";
 
 export interface GameActionCommand {
   id: GameActionId;

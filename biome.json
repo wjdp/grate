@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -30,7 +30,8 @@
       "!**/.env*",
       "!**/.idea/",
       "!**/*.http",
-      "!**/*.png"
+      "!**/*.png",
+      "!**/*.md"
     ]
   },
   "linter": {
@@ -38,7 +39,7 @@
     "rules": {
       "preset": "recommended",
       "nursery": {
-        "useSortedClasses": "error"
+        "useTailwindSortedClasses": "error"
       }
     }
   },
@@ -71,7 +72,11 @@
     {
       "includes": ["**/*.test.ts"],
       "linter": {
-        "rules": { "style": { "noNonNullAssertion": "off" } }
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
       }
     },
     {
@@ -97,7 +102,26 @@
     {
       "includes": ["shared/types/**", "app/**/*.test.ts"],
       "linter": {
-        "rules": { "style": { "noRestrictedImports": "off" } }
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "app/pages/**",
+        "app/layouts/**",
+        "app/error.vue",
+        "app/app.vue"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useVueMultiWordComponentNames": "off"
+          }
+        }
       }
     }
   ],

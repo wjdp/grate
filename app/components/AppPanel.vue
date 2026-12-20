@@ -19,7 +19,7 @@ const { open: openCommandPalette } = useCommandPalette();
       <slot name="header">
         <UDashboardNavbar
           :title="title"
-          class="bg-elevated border-b border-default lg:hidden"
+          class="bg-elevated border-default border-b lg:hidden"
         >
           <template #toggle="{ toggleSidebar }">
             <UButton

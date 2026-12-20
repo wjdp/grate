@@ -104,7 +104,7 @@ watch(
         ref="logoImage"
         :src="logo"
         :alt="title"
-        class="max-h-32 w-auto min-w-0 max-w-[min(100%,28rem)]"
+        class="max-h-32 w-auto max-w-[min(100%,28rem)] min-w-0"
         @load="measureLogo"
       />
       <h1
@@ -118,7 +118,7 @@ watch(
         class="ml-auto"
         :class="
           darkLogo
-            ? 'bg-(--ui-bg)/60 rounded-full px-2 py-1 backdrop-blur-sm'
+            ? 'rounded-full bg-(--ui-bg)/60 px-2 py-1 backdrop-blur-sm'
             : undefined
         "
       >

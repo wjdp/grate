@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
     </template>
     <template #body>
       <div class="flex flex-col gap-4">
-        <p class="text-muted text-sm text-center">
+        <p class="text-muted text-center text-sm">
           Open the Steam mobile app
           <UIcon name="i-lucide-arrow-right" class="relative top-0.75" />
           Steam Guard
@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
           >
             <div
               class="transition-[filter,opacity] duration-100 ease-out [&>svg]:size-full"
-              :class="{ 'blur-sm opacity-40': !qrSvg }"
+              :class="{ 'opacity-40 blur-sm': !qrSvg }"
               v-html="qrSvg || placeholderSvg"
             />
           </div>

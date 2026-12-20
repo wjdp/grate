@@ -1,5 +1,7 @@
 // @vitest-environment nuxt
+
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
+import { readBody } from "h3";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "~~/server/tasks/queue";
 import { emitTask, FakeEventSource } from "~~/test/fakeEventSource";
@@ -10,8 +12,7 @@ let existingTasks: Task[] = [];
 
 registerEndpoint("/api/tasks", async (event) => {
   if (event.method === "POST") {
-    const { body } = event.node.req as unknown as { body: string };
-    postedBodies.push(JSON.parse(body));
+    postedBodies.push(await readBody(event));
     return { id: 1, name: "sync", state: "pending" };
   }
   return existingTasks;

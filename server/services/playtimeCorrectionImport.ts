@@ -48,12 +48,7 @@ export type ImportPlacement =
   | "rejected";
 
 export type ImportAction =
-  | "created"
-  | "updated"
-  | "unchanged"
-  | "kept"
-  | "conflict"
-  | "none";
+  "created" | "updated" | "unchanged" | "kept" | "conflict" | "none";
 
 export interface PlannedWrite {
   snapshotId: number | null;

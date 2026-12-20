@@ -1,10 +1,12 @@
 // @vitest-environment nuxt
+
 import {
   mockNuxtImport,
   mountSuspended,
   registerEndpoint,
 } from "@nuxt/test-utils/runtime";
 import UApp from "@nuxt/ui/components/App.vue";
+import { readBody } from "h3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import type { GameDetail } from "#shared/types/Game";
@@ -19,9 +21,7 @@ let splitFails = false;
 registerEndpoint("/api/games/split", {
   method: "POST",
   handler: async (event) => {
-    // The mock request carries the raw JSON body on the node request object.
-    const { body } = event.node.req as unknown as { body: string };
-    splitRequests.push(JSON.parse(body));
+    splitRequests.push(await readBody(event));
     if (splitFails) throw new Error("split failed");
     return { game: { id: 42 } };
   },

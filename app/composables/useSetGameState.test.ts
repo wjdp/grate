@@ -1,5 +1,7 @@
 // @vitest-environment nuxt
+
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime";
+import { readBody } from "h3";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameWithProviders } from "#shared/types/Game";
 import { useSetGameState } from "./useSetGameState";
@@ -21,9 +23,7 @@ let gate = Promise.resolve();
 registerEndpoint("/api/games/1/state", {
   method: "PATCH",
   handler: async (event) => {
-    // The mock request carries the raw JSON body on the node request object.
-    const { body } = event.node.req as unknown as { body: string };
-    stateRequests.push(JSON.parse(body));
+    stateRequests.push(await readBody(event));
     await gate;
     return { game: { id: 1 } };
   },

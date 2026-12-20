@@ -1,5 +1,7 @@
 // @vitest-environment nuxt
+
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
+import { readBody } from "h3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import type { GameWithProviders } from "#shared/types/Game";
@@ -23,9 +25,7 @@ let failStateRequests = false;
 registerEndpoint("/api/games/1/state", {
   method: "PATCH",
   handler: async (event) => {
-    // The mock request carries the raw JSON body on the node request object.
-    const { body } = event.node.req as unknown as { body: string };
-    stateRequests.push(JSON.parse(body));
+    stateRequests.push(await readBody(event));
     if (failStateRequests) throw createError({ statusCode: 500 });
     return { game: { id: 1 } };
   },
@@ -36,8 +36,7 @@ const hiddenRequests: unknown[] = [];
 registerEndpoint("/api/games/1/hidden", {
   method: "PATCH",
   handler: async (event) => {
-    const { body } = event.node.req as unknown as { body: string };
-    hiddenRequests.push(JSON.parse(body));
+    hiddenRequests.push(await readBody(event));
     return { game: { id: 1 } };
   },
 });

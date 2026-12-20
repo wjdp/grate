@@ -34,14 +34,18 @@ const VIEWPORT_HEIGHT = 800;
 // happy-dom lays nothing out, so the virtualiser sees a zero-height viewport
 // and renders nothing at all unless we hand it plausible measurements.
 const stubLayout = () => {
-  Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
-    configurable: true,
-    get: () => VIEWPORT_HEIGHT,
-  });
-  Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
-    configurable: true,
-    get: () => 1200,
-  });
+  for (const property of ["offsetHeight", "clientHeight"]) {
+    Object.defineProperty(HTMLElement.prototype, property, {
+      configurable: true,
+      get: () => VIEWPORT_HEIGHT,
+    });
+  }
+  for (const property of ["offsetWidth", "clientWidth"]) {
+    Object.defineProperty(HTMLElement.prototype, property, {
+      configurable: true,
+      get: () => 1200,
+    });
+  }
   HTMLElement.prototype.getBoundingClientRect = () =>
     ({
       x: 0,

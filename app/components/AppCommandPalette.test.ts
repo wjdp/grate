@@ -1,9 +1,11 @@
 // @vitest-environment nuxt
+
 import {
   mockNuxtImport,
   mountSuspended,
   registerEndpoint,
 } from "@nuxt/test-utils/runtime";
+import { readBody } from "h3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppCommandPalette from "./AppCommandPalette.vue";
 
@@ -43,9 +45,7 @@ const stateRequests: unknown[] = [];
 registerEndpoint("/api/games/1/state", {
   method: "PATCH",
   handler: async (event) => {
-    // The mock request carries the raw JSON body on the node request object.
-    const { body } = event.node.req as unknown as { body: string };
-    stateRequests.push(JSON.parse(body));
+    stateRequests.push(await readBody(event));
     return { game: { id: 1 } };
   },
 });
@@ -217,6 +217,8 @@ describe("AppCommandPalette", () => {
     await pick("Completed");
     await vi.waitFor(() => expect(palette.isOpen.value).toBe(false));
 
-    expect(stateRequests).toEqual([{ state: "COMPLETED" }]);
+    await vi.waitFor(() =>
+      expect(stateRequests).toEqual([{ state: "COMPLETED" }]),
+    );
   });
 });

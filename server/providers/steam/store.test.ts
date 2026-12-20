@@ -23,6 +23,16 @@ describe("getAppDetails", () => {
     expect(appDetails).toHaveProperty("name", "BioShock™");
     expect(appDetails).toMatchSnapshot();
   });
+  it("accepts an app without developers or publishers", async () => {
+    const { developers, publishers, ...data } =
+      Response7670[BIOSHOCK_APP_ID].data;
+    fetchMocker.mockResponseOnce(
+      JSON.stringify({ [BIOSHOCK_APP_ID]: { success: true, data } }),
+    );
+    const appDetails = await getAppDetails(BIOSHOCK_APP_ID);
+    expect(appDetails.developers).toBeUndefined();
+    expect(appDetails.publishers).toBeUndefined();
+  });
   it("should handle an invalid app ID", async () => {
     fetchMocker.mockResponse(JSON.stringify(Response443080));
     await expect(getAppDetails(INVALID_APP_ID)).rejects.toThrow(

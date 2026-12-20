@@ -23,7 +23,7 @@ const SteamAppInfo = z.object({
   capsule_image: z.string(),
   capsule_imagev5: z.string(),
   website: z.string().nullable(),
-  developers: z.array(z.string()),
+  developers: z.array(z.string()).optional(),
   publishers: z.array(z.string()).optional(),
   platforms: z.object({
     windows: z.boolean(),

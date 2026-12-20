@@ -368,7 +368,7 @@ export async function populateStoreData(appId: number): Promise<SteamGame> {
     capsuleImage: storeAppInfo.capsule_image,
     capsuleImagev5: storeAppInfo.capsule_imagev5,
     website: storeAppInfo.website,
-    developers: storeAppInfo.developers,
+    developers: storeAppInfo.developers ?? [],
     publishers: storeAppInfo.publishers ?? [],
     platformWindows: storeAppInfo.platforms.windows,
     platformMac: storeAppInfo.platforms.mac,

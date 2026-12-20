@@ -94,15 +94,18 @@ describe("updateUsers", () => {
 });
 
 describe("updateGames", () => {
-  it("queues steam PICS metadata after a successful steam update", async () => {
+  it("queues steam PICS metadata and store data after a successful steam update", async () => {
     setRegistry(stubProvider("steam"), stubProvider("gog"));
 
     await updateGames(makeTask());
 
-    expect(queuedTasks()).toStrictEqual([["updateSteamPicsMetadata"]]);
+    expect(queuedTasks()).toStrictEqual([
+      ["updateSteamPicsMetadata"],
+      ["populateStoreData"],
+    ]);
   });
 
-  it("does not queue steam PICS metadata when steam is inactive", async () => {
+  it("does not queue steam enrichment when steam is inactive", async () => {
     setRegistry(
       stubProvider("steam", { isActive: async () => false }),
       stubProvider("gog"),
@@ -113,7 +116,7 @@ describe("updateGames", () => {
     expect(queuedTasks()).toStrictEqual([]);
   });
 
-  it("does not queue steam PICS metadata when steam fails", async () => {
+  it("does not queue steam enrichment when steam fails", async () => {
     setRegistry(
       stubProvider("steam", {
         updateGames: async () => {

@@ -17,9 +17,11 @@ export async function queueProviderFollowUps({
   playtimeRuns = [],
 }: ProviderFollowUps) {
   const enrichmentTasks = new Set<TaskName>();
-  // New steam games need their PICS metadata and library assets straight away.
+  // New steam games need their PICS metadata, library assets and store data
+  // straight away; populateStoreData only fetches games still missing it.
   if (gamesUpdatedProviders.includes("steam")) {
     enrichmentTasks.add("updateSteamPicsMetadata");
+    enrichmentTasks.add("populateStoreData");
   }
   if (playtimeRuns.some(({ result }) => result.gamesCreated > 0)) {
     enrichmentTasks.add("updateSteamPicsMetadata");

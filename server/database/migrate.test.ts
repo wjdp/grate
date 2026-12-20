@@ -107,8 +107,8 @@ describe("runMigrations", () => {
     const { db, sqlite } = open(":memory:");
     const report = runMigrations(sqlite, db);
 
-    expect(report.total).toBe(16);
-    expect(report.applied).toHaveLength(16);
+    expect(report.total).toBe(17);
+    expect(report.applied).toHaveLength(17);
     expect(report.applied[0]).toBe("0000_baseline");
 
     const tables = (
@@ -120,7 +120,7 @@ describe("runMigrations", () => {
     for (const table of TABLES) expect(tables).toContain(table);
     expect(
       sqlite.prepare(`SELECT count(*) FROM __drizzle_migrations`).raw().get(),
-    ).toEqual([16]);
+    ).toEqual([17]);
   });
 
   it("is a no-op when run again", () => {
@@ -132,10 +132,10 @@ describe("runMigrations", () => {
 
     const report = runMigrations(sqlite, db);
 
-    expect(report).toMatchObject({ applied: [], total: 16 });
+    expect(report).toMatchObject({ applied: [], total: 17 });
     expect(schemaOf(path)).toEqual(schema);
     expect(rowCounts(path)).toEqual(counts);
-    expect(drizzleMigrationCount(path)).toBe(16);
+    expect(drizzleMigrationCount(path)).toBe(17);
   });
 });
 

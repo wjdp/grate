@@ -8,6 +8,7 @@ import {
   type PlaytimeCorrection,
   playtimeCorrection,
 } from "~~/server/database/schema";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 import { getPlayDaySettings } from "~~/server/services/settings";
 
 // Queried here rather than through playtimeCorrections, which refreshes
@@ -114,9 +115,18 @@ export async function refreshGameAggregates(
     observedLastPlayedAt,
     latestCorrectedPlay(corrections, timezone, now),
   );
+  const totalMinutes = playtimeMinutes + manualMinutes;
+  const { steamGames, gogGames, epicGames, ...current } = gameRecord;
+  if (
+    current.playtimeMinutes === totalMinutes &&
+    current.lastPlayedAt?.getTime() === lastPlayedAt?.getTime()
+  ) {
+    return current;
+  }
+  announceGamesChanged([gameId]);
   return db
     .update(game)
-    .set({ playtimeMinutes: playtimeMinutes + manualMinutes, lastPlayedAt })
+    .set({ playtimeMinutes: totalMinutes, lastPlayedAt })
     .where(eq(game.id, gameId))
     .returning()
     .get();

@@ -7,6 +7,7 @@ const route = useRoute();
 
 const duplicateCount = useDuplicateCount();
 const { data: fetchedDuplicateCount } = useFetch("/api/games/duplicates", {
+  key: "duplicate-count",
   transform: (data) => data.pairs.length,
 });
 watchEffect(() => {

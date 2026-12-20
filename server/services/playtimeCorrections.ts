@@ -17,6 +17,7 @@ import {
   steamGamePlaytime,
 } from "~~/server/database/schema";
 import { refreshGameAggregates } from "~~/server/services/gameAggregates";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 import {
   type PlaytimeSnapshot,
   snapshotCapacities,
@@ -271,6 +272,7 @@ export async function createPlaytimeCorrection(
     })
     .returning()
     .get();
+  announceGamesChanged([gameId]);
   await refreshGameAggregates(gameId);
   return created;
 }
@@ -307,6 +309,7 @@ export async function updatePlaytimeCorrection(
     .where(eq(playtimeCorrection.id, correctionId))
     .returning()
     .get();
+  announceGamesChanged([gameId]);
   await refreshGameAggregates(gameId);
   return saved;
 }
@@ -319,5 +322,6 @@ export async function deletePlaytimeCorrection(
   db.delete(playtimeCorrection)
     .where(eq(playtimeCorrection.id, correctionId))
     .run();
+  announceGamesChanged([gameId]);
   await refreshGameAggregates(gameId);
 }

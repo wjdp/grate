@@ -11,6 +11,7 @@ import {
   createPlaytimeCorrection,
   createSteamGame,
 } from "~~/test/fixtures/game";
+import { captureLibraryEvents } from "~~/test/libraryEvents";
 
 describe("refreshGameAggregates", () => {
   beforeEach(async () => {
@@ -231,5 +232,32 @@ describe("refreshGameAggregates", () => {
     });
     const game = await refreshGameAggregates(gogGame.gameId);
     expect(game.lastPlayedAt).toStrictEqual(lastPlayedAt);
+  });
+});
+
+describe("refreshGameAggregates announcements", () => {
+  beforeEach(async () => {
+    await flushDb();
+    db.insert(user).values({ timezone: "UTC", dayBoundaryHour: 6 }).run();
+  });
+
+  it("announces a game whose totals changed", async () => {
+    const steamGame = createSteamGame({ playtimeForever: 120 });
+    const library = captureLibraryEvents();
+
+    await refreshGameAggregates(steamGame.gameId);
+
+    expect(library.changedIds()).toStrictEqual([steamGame.gameId]);
+  });
+
+  it("announces nothing when the totals are already current", async () => {
+    const steamGame = createSteamGame({ playtimeForever: 120 });
+    await refreshGameAggregates(steamGame.gameId);
+    const library = captureLibraryEvents();
+
+    const game = await refreshGameAggregates(steamGame.gameId);
+
+    expect(game.playtimeMinutes).toBe(120);
+    expect(library.flush()).toStrictEqual([]);
   });
 });

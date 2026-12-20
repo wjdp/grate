@@ -35,6 +35,7 @@ import {
   createSteamGame,
   createSteamGamePlaytime,
 } from "~~/test/fixtures/game";
+import { captureLibraryEvents } from "~~/test/libraryEvents";
 
 function stateChangesFor(gameId: number) {
   return db
@@ -1151,5 +1152,45 @@ describe("splitGame", () => {
     expect(previousGame?.playtimeMinutes).toBe(40);
     const remaining = await getGame(steamGame.gameId);
     expect(remaining?.epicGames).toStrictEqual([]);
+  });
+});
+
+describe("library announcements", () => {
+  beforeEach(async () => {
+    await flushDb();
+  });
+
+  it("patches state and hidden changes in place", async () => {
+    const game = createGame({ name: "Brotato" });
+    const library = captureLibraryEvents();
+
+    await setGameState(game.id, "PLAYING");
+    await setGameHidden(game.id, true);
+
+    expect(library.patches()).toStrictEqual([
+      { id: game.id, state: "PLAYING", hidden: true },
+    ]);
+  });
+
+  it("announces nothing when state or hidden is already set", async () => {
+    const game = createGame({ name: "Blue Prince" });
+    const library = captureLibraryEvents();
+
+    await setGameState(game.id, null);
+    await setGameHidden(game.id, false);
+
+    expect(library.flush()).toStrictEqual([]);
+  });
+
+  it("announces both games of a merge for refetching", async () => {
+    const target = createSteamGame({ name: "Subnautica" });
+    const source = createGogGame({ name: "Subnautica" });
+    const library = captureLibraryEvents();
+
+    await mergeGames(target.gameId, [source.gameId]);
+
+    expect(library.changedIds()).toEqual(
+      expect.arrayContaining([target.gameId, source.gameId]),
+    );
   });
 });

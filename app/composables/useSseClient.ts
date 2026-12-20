@@ -6,7 +6,9 @@ type SseListener = (data: never) => void;
 // so a second component subscribing cannot drop the first one's listeners.
 let eventSource: EventSource | undefined;
 const listeners = new Map<SseMessageType, Set<SseListener>>();
+const reconnectListeners = new Set<() => void>();
 const open = ref(false);
+let hasOpened = false;
 
 const attachEventName = (source: EventSource, name: SseMessageType) => {
   source.addEventListener(name, (event) => {
@@ -25,6 +27,12 @@ const connect = () => {
   }
   source.onopen = () => {
     open.value = true;
+    // Messages sent while the connection was down are lost, so listeners
+    // that cache server state need a chance to catch up.
+    if (hasOpened) {
+      for (const listener of reconnectListeners) listener();
+    }
+    hasOpened = true;
   };
   source.onerror = (event) => {
     console.error("EventSource error:", event);
@@ -43,6 +51,7 @@ export const useSseClient = () => {
         _name: T,
         _callback: (data: SseMessageMap[T]) => void,
       ) => {},
+      onReconnect: (_callback: () => void) => {},
       open: ref(false),
       close: () => {},
     };
@@ -72,8 +81,18 @@ export const useSseClient = () => {
     return unsubscribe;
   };
 
+  const onReconnect = (callback: () => void) => {
+    reconnectListeners.add(callback);
+    const unsubscribe = () => {
+      reconnectListeners.delete(callback);
+    };
+    onScopeDispose(unsubscribe, true);
+    return unsubscribe;
+  };
+
   return {
     onMessage,
+    onReconnect,
     open,
     close: () => {
       eventSource?.close();

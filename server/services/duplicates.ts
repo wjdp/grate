@@ -12,6 +12,7 @@ import {
   gogGame,
   steamGame,
 } from "~~/server/database/schema";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 
 const providerRowsWithAppInfo = {
   steamGames: { orderBy: asc(steamGame.appId), with: { appInfo: true } },
@@ -186,6 +187,7 @@ export async function markDistinct(
     .returning()
     .get();
   if (inserted) {
+    announceGamesChanged([inserted.gameAId, inserted.gameBId]);
     return inserted;
   }
   const existing = db
@@ -213,4 +215,5 @@ export async function unmarkDistinct(id: number): Promise<void> {
   if (!deleted) {
     throw new Error(`Distinct pair ${id} not found`);
   }
+  announceGamesChanged([deleted.gameAId, deleted.gameBId]);
 }

@@ -8,6 +8,8 @@ export class FakeEventSource {
 
   handlers = new Map<string, FakeHandler[]>();
   closed = false;
+  onopen: (() => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
 
   constructor(public url: string) {
     FakeEventSource.instances.push(this);
@@ -42,3 +44,11 @@ export const emitSseEvent = (name: string, data: unknown) => {
 };
 
 export const emitTask = (task: SseTask) => emitSseEvent("task", task);
+
+// Fires the open handler on every live connection, as the browser does on
+// connecting and again on each reconnect.
+export const openSse = () => {
+  for (const instance of FakeEventSource.instances) {
+    if (!instance.closed) instance.onopen?.();
+  }
+};

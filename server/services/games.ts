@@ -19,6 +19,10 @@ import {
 } from "~~/server/database/schema";
 import { countProviderRows } from "~~/server/providers/rows";
 import { refreshGameAggregates } from "~~/server/services/gameAggregates";
+import {
+  announceGamePatch,
+  announceGamesChanged,
+} from "~~/server/services/libraryEvents";
 import { listPlaytimeCorrectionsForRow } from "~~/server/services/playtimeCorrections";
 import {
   deriveTimeline,
@@ -250,10 +254,13 @@ export async function setGameState(id: number, state: GameState | null) {
   db.insert(gameStateChange)
     .values({ gameId: updatedGame.id, state, timestamp: now })
     .run();
+  announceGamePatch({ id, state });
   return updatedGame;
 }
 
 export async function setGameHidden(id: number, hidden: boolean) {
+  const gameBeforeUpdate = db.select().from(game).where(eq(game.id, id)).get();
+  if (gameBeforeUpdate?.hidden === hidden) return gameBeforeUpdate;
   const updatedGame = db
     .update(game)
     .set({ hidden })
@@ -263,6 +270,7 @@ export async function setGameHidden(id: number, hidden: boolean) {
   if (!updatedGame) {
     throw new Error("Game not found");
   }
+  announceGamePatch({ id, hidden });
   return updatedGame;
 }
 
@@ -400,6 +408,7 @@ export async function mergeGames(
     }
     tx.delete(game).where(inArray(game.id, sourceIds)).run();
   });
+  announceGamesChanged([targetId, ...sourceIds]);
   return await refreshGameAggregates(targetId);
 }
 
@@ -456,6 +465,7 @@ export async function splitGame(
     }
     return createdGame;
   });
+  announceGamesChanged([previousGameId, splitOffGame.id]);
   await refreshGameAggregates(previousGameId);
   return await refreshGameAggregates(splitOffGame.id);
 }

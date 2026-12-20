@@ -19,6 +19,7 @@ import type {
 } from "~~/server/providers/jobs";
 import { countProviderRows } from "~~/server/providers/rows";
 import { refreshGameAggregates } from "~~/server/services/gameAggregates";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 import {
   type CommunityProfile,
   getCommunityProfile,
@@ -277,6 +278,7 @@ async function updateOrCreateGame(userGame: UserGame) {
     console.log(`Updated game ${updatedGame.name}`);
   } else {
     updatedGame = await createGame(userGame);
+    announceGamesChanged([updatedGame.gameId]);
     console.log(`Created game ${updatedGame.name}`);
   }
   await refreshGameAggregates(updatedGame.gameId);
@@ -499,12 +501,16 @@ export async function recordPlaytimes(
   if (!currentUser) {
     throw new Error("User not found");
   }
-  const knownAppIds = new Set(
+  const knownGames = new Map(
     db
-      .select({ appId: steamGame.appId })
+      .select({
+        appId: steamGame.appId,
+        playtimeForever: steamGame.playtimeForever,
+        rTimeLastPlayed: steamGame.rTimeLastPlayed,
+      })
       .from(steamGame)
       .all()
-      .map((row) => row.appId),
+      .map((row) => [row.appId, row]),
   );
   const userOwnedGames = await getUserGames(await steamCredentials());
   await onProgress?.({
@@ -514,10 +520,16 @@ export async function recordPlaytimes(
   const timestampEnd = new Date();
   let gamesCreated = 0;
   for (const userGame of userOwnedGames) {
-    if (!knownAppIds.has(userGame.appid)) {
+    const known = knownGames.get(userGame.appid);
+    if (!known) {
       await updateOrCreateGame(userGame);
-      knownAppIds.add(userGame.appid);
       gamesCreated++;
+    } else if (
+      known.playtimeForever !== (userGame.playtime_forever ?? null) ||
+      known.rTimeLastPlayed !== (userGame.rtime_last_played ?? null)
+    ) {
+      // Keep the game's totals current hourly rather than at the daily sync.
+      await updateOrCreateGame(userGame);
     }
     await recordPlaytime(userGame, timestampEnd);
   }

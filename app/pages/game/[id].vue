@@ -33,6 +33,19 @@ const refreshPlaytime = async () => {
   await Promise.all([refresh(), refreshTimeline(), refreshCorrections()]);
 };
 
+const { onMessage, onReconnect } = useSseClient();
+onMessage("games", ({ patches, changedIds }) => {
+  const touched = [...changedIds, ...patches.map((patch) => patch.id)];
+  if (touched.includes(id)) refreshPlaytime();
+});
+onReconnect(refreshPlaytime);
+// Merged away elsewhere: the refetch finds no game.
+watch(fetchError, (error) => {
+  if (error?.statusCode === 404) {
+    showError({ statusCode: 404, statusMessage: "Game not found" });
+  }
+});
+
 const state = ref(game.value?.state ?? null);
 watch(
   () => game.value?.state,

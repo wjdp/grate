@@ -4,7 +4,9 @@ import type { DuplicatePair } from "#shared/types/Game";
 
 useSeoMeta({ title: getPageTitle("Duplicate Games") });
 
-const { data, status, refresh } = await useFetch("/api/games/duplicates");
+const { data, status, refresh } = await useFetch("/api/games/duplicates", {
+  key: "duplicates",
+});
 
 const pairs = computed(() => data.value?.pairs ?? []);
 const distinctPairs = computed(() => data.value?.distinct ?? []);

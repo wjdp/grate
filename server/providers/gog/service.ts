@@ -30,6 +30,7 @@ import type {
 } from "~~/server/providers/jobs";
 import { countProviderRows } from "~~/server/providers/rows";
 import { refreshGameAggregates } from "~~/server/services/gameAggregates";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 import { inferredLastPlayedAt } from "~~/server/services/playtimeTimeline";
 
 function getTokenExpiresAt(expiresIn: number) {
@@ -247,6 +248,7 @@ async function updateOrCreateGogGame(
     return;
   }
   const created = await createGame(gogGameDetail);
+  announceGamesChanged([created.id]);
   await refreshGameAggregates(created.id);
   console.log(`Created game ${gogGameTitle}`);
 }

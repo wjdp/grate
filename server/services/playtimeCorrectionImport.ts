@@ -21,6 +21,7 @@ import {
   steamGame,
 } from "~~/server/database/schema";
 import { refreshGameAggregates } from "~~/server/services/gameAggregates";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 import {
   listPlaytimeCorrectionsForRow,
   type ProviderRowRef,
@@ -450,6 +451,7 @@ export async function importPlaytimeCorrections(
         }
       }
     });
+    announceGamesChanged([gameId]);
     await refreshGameAggregates(gameId);
   }
 

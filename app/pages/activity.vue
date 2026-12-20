@@ -33,6 +33,7 @@ const year = computed<number>({
 });
 
 const { data } = await useFetch("/api/activity", {
+  key: "activity",
   query: { year },
 });
 

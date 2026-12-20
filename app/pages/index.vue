@@ -5,10 +5,12 @@ useSeoMeta({ title: getPageTitle("Home") });
 
 const { data: setupData } = await useFetch("/api/setup");
 const { data: recentGamesData } = await useFetch("/api/games/recent", {
+  key: "recent-games",
   query: { limit: 6 },
 });
 const { data: gamesData } = await useFetch("/api/games", { key: "games" });
 const { data: duplicateCount } = await useFetch("/api/games/duplicates", {
+  key: "duplicate-count",
   transform: (data) => data.pairs.length,
 });
 

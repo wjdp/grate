@@ -4,7 +4,7 @@ import { DateTime } from "luxon";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "~~/server/database/client";
 import type { NewSteamGame } from "~~/server/database/schema";
-import { steamGame, steamUser, user } from "~~/server/database/schema";
+import { game, steamGame, steamUser, user } from "~~/server/database/schema";
 import {
   getCommunityProfile,
   getUserGames,
@@ -39,6 +39,7 @@ import {
   createSteamGame as createSteamGameFixture,
   createSteamUser,
 } from "~~/test/fixtures/game";
+import { captureLibraryEvents } from "~~/test/libraryEvents";
 
 vi.mock("~~/server/providers/steam/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~~/server/providers/steam/api")>()),
@@ -323,6 +324,37 @@ describe("updateGames", () => {
   it("throws when there is no steam user", async () => {
     vi.mocked(getUserGames).mockResolvedValue([]);
     await expect(updateGames()).rejects.toThrow("User not found");
+  });
+
+  it("keeps a known game's totals current when its playtime changes", async () => {
+    createSteamUser();
+    const existing = createSteamGame({ playtimeForever: 10 });
+    const userGame = generateFakeUserGame(existing, { playtime_forever: 70 });
+    vi.mocked(getUserGames).mockResolvedValue([userGame]);
+    const library = captureLibraryEvents();
+
+    await recordPlaytimes();
+
+    const updated = db
+      .select()
+      .from(game)
+      .where(eq(game.id, existing.gameId))
+      .get();
+    expect(updated?.playtimeMinutes).toBe(70);
+    expect(library.changedIds()).toStrictEqual([existing.gameId]);
+  });
+
+  it("announces nothing when no playtime changed", async () => {
+    createSteamUser();
+    const existing = createSteamGame();
+    const userGame = generateFakeUserGame(existing, { playtime_forever: 5 });
+    vi.mocked(getUserGames).mockResolvedValue([userGame]);
+    await recordPlaytimes();
+    const library = captureLibraryEvents();
+
+    await recordPlaytimes();
+
+    expect(library.flush()).toStrictEqual([]);
   });
 
   it("reports progress", async () => {

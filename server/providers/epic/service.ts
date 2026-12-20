@@ -32,6 +32,7 @@ import type {
 import { countProviderRows } from "~~/server/providers/rows";
 import { deleteCachedArt } from "~~/server/services/art";
 import { refreshGameAggregates } from "~~/server/services/gameAggregates";
+import { announceGamesChanged } from "~~/server/services/libraryEvents";
 import { inferredLastPlayedAt } from "~~/server/services/playtimeTimeline";
 
 function parseDate(value: string | null | undefined): Date | null {
@@ -333,6 +334,7 @@ async function updateOrCreateEpicGame(
       .run();
     return createdGame;
   });
+  announceGamesChanged([created.id]);
   await refreshGameAggregates(created.id);
   console.log(`Created game ${fields.name}`);
 }

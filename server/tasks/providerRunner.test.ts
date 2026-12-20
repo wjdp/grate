@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProviderId } from "#shared/tasks";
+import { db } from "~~/server/database/client";
+import { providerRun } from "~~/server/database/schema";
 import type { ProviderJobs } from "~~/server/providers/jobs";
 import {
   runProviderJobs,
@@ -7,6 +9,7 @@ import {
 } from "~~/server/tasks/providerRunner";
 import type { Task } from "~~/server/tasks/queue";
 import { updateInProgressTask } from "~~/server/tasks/queue";
+import { flushDb } from "~~/test/db";
 
 vi.mock("~~/server/tasks/queue", () => ({
   updateInProgressTask: vi.fn(),
@@ -41,7 +44,21 @@ function progressUpdates() {
 
 beforeEach(() => {
   vi.mocked(updateInProgressTask).mockClear();
+  flushDb();
 });
+
+function loggedRuns() {
+  return db
+    .select({
+      provider: providerRun.provider,
+      taskName: providerRun.taskName,
+      outcome: providerRun.outcome,
+      error: providerRun.error,
+    })
+    .from(providerRun)
+    .orderBy(providerRun.id)
+    .all();
+}
 
 describe("runProviderJobs", () => {
   it("runs every active provider in order and collects results", async () => {
@@ -215,5 +232,46 @@ describe("throwOnProviderFailures", () => {
         { provider: "epic", error: new Error("epic is down") },
       ]),
     ).toThrow("Failed for Steam, Epic Games");
+  });
+});
+
+describe("run log", () => {
+  it("records each provider's outcome for the task", async () => {
+    const registry = [
+      stubProvider("steam"),
+      stubProvider("gog", {
+        updateGames: async () => {
+          throw new Error("gog is down");
+        },
+      }),
+      stubProvider("epic", { isActive: async () => false }),
+    ];
+
+    await runProviderJobs(
+      makeTask(),
+      [async (jobs, onProgress) => jobs.updateGames(onProgress)],
+      registry,
+    );
+
+    expect(loggedRuns()).toStrictEqual([
+      {
+        provider: "epic",
+        taskName: "recordPlaytimes",
+        outcome: "skipped",
+        error: "not connected",
+      },
+      {
+        provider: "steam",
+        taskName: "recordPlaytimes",
+        outcome: "ok",
+        error: null,
+      },
+      {
+        provider: "gog",
+        taskName: "recordPlaytimes",
+        outcome: "failed",
+        error: "Error: gog is down",
+      },
+    ]);
   });
 });

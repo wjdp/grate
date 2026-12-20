@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ProviderId } from "#shared/tasks";
 import { getPageTitle } from "#shared/title";
 
 type ProviderState = "connected" | "disconnected";
@@ -13,11 +14,24 @@ const BADGE_BY_STATE: Record<
 
 useSeoMeta({ title: getPageTitle("Providers") });
 
-const [{ data: steam }, { data: gog }, { data: epic }] = await Promise.all([
-  useFetch("/api/providers/steam"),
-  useFetch("/api/providers/gog"),
-  useFetch("/api/providers/epic"),
-]);
+const [{ data: steam }, { data: gog }, { data: epic }, { data: runs }] =
+  await Promise.all([
+    useFetch("/api/providers/steam"),
+    useFetch("/api/providers/gog"),
+    useFetch("/api/providers/epic"),
+    useFetch("/api/providers/runs"),
+  ]);
+
+const lastRunLabel = (provider: ProviderId) => {
+  const summary = runs.value?.[provider];
+  if (!summary?.lastRun) return null;
+  const since = summary.lastSuccess
+    ? `Last synced ${formatRelative(summary.lastSuccess.finishedAt)}`
+    : "Never synced";
+  return summary.lastRun.outcome === "failed"
+    ? `${since}; latest run failed: ${summary.lastRun.error}`
+    : since;
+};
 
 const providers = computed(() => [
   {
@@ -81,6 +95,13 @@ const manageButtonLabel = (state: ProviderState) =>
           >
             {{ badgeLabel(entry.state, entry.connectedAs) }}
           </UBadge>
+
+          <p
+            v-if="entry.state === 'connected' && lastRunLabel(entry.provider)"
+            class="text-muted text-sm"
+          >
+            {{ lastRunLabel(entry.provider) }}
+          </p>
 
           <ProviderSyncButton
             v-if="entry.state === 'connected'"

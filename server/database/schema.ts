@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { GAME_STATES } from "../../shared/game-state";
+import { PROVIDER_IDS, TASK_NAMES } from "../../shared/tasks";
 
 const autoIncrementId = () => integer().primaryKey({ autoIncrement: true });
 const datetime = () => integer({ mode: "timestamp_ms" });
@@ -471,6 +472,31 @@ export const epicGamePlaytimeRelations = relations(
   }),
 );
 
+export const PROVIDER_RUN_OUTCOMES = ["ok", "failed", "skipped"] as const;
+
+export type ProviderRunOutcome = (typeof PROVIDER_RUN_OUTCOMES)[number];
+
+// One row per provider per provider task, so a gap in polling shows as a gap
+// in this table even when no playtime changed.
+export const providerRun = sqliteTable(
+  "ProviderRun",
+  {
+    id: autoIncrementId(),
+    provider: text({ enum: PROVIDER_IDS }).notNull(),
+    taskName: text({ enum: TASK_NAMES }).notNull(),
+    startedAt: datetime().notNull(),
+    finishedAt: datetime().notNull(),
+    outcome: text({ enum: PROVIDER_RUN_OUTCOMES }).notNull(),
+    error: text(),
+  },
+  (table) => [
+    index("ProviderRun_provider_startedAt_idx").on(
+      table.provider,
+      table.startedAt,
+    ),
+  ],
+);
+
 export type User = typeof user.$inferSelect;
 export type NewUser = typeof user.$inferInsert;
 export type SteamUser = typeof steamUser.$inferSelect;
@@ -509,3 +535,5 @@ export type EpicIgnoredItem = typeof epicIgnoredItem.$inferSelect;
 export type NewEpicIgnoredItem = typeof epicIgnoredItem.$inferInsert;
 export type PlaytimeCorrection = typeof playtimeCorrection.$inferSelect;
 export type NewPlaytimeCorrection = typeof playtimeCorrection.$inferInsert;
+export type ProviderRun = typeof providerRun.$inferSelect;
+export type NewProviderRun = typeof providerRun.$inferInsert;

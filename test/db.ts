@@ -12,6 +12,7 @@ import {
   gogIgnoredProduct,
   gogUser,
   playtimeCorrection,
+  providerRun,
   steamAppInfo,
   steamGame,
   steamGamePlaytime,
@@ -20,6 +21,7 @@ import {
 } from "~~/server/database/schema";
 
 const TABLES = [
+  providerRun,
   playtimeCorrection,
   steamGamePlaytime,
   gogGamePlaytime,

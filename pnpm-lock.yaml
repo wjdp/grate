@@ -88,8 +88,8 @@ importers:
         specifier: ^21.0.4
         version: 21.0.4
       hookable:
-        specifier: ^5.5.3
-        version: 5.5.3
+        specifier: ^6.1.2
+        version: 6.1.2
       lefthook:
         specifier: ^2.3.3
         version: 2.3.3

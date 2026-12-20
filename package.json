@@ -44,7 +44,7 @@
     "@vue/test-utils": "^2.6.0",
     "drizzle-kit": "^0.31.11",
     "happy-dom": "^21.0.4",
-    "hookable": "^5.5.3",
+    "hookable": "^6.1.2",
     "lefthook": "^2.3.3",
     "luxon": "^3.7.2",
     "nuxt": "^4.7.1",

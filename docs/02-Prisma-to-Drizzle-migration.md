@@ -1,7 +1,7 @@
 ---
 type: task
 status: done
-priority: high
+priority: p1
 ---
 
 # Prisma → Drizzle migration

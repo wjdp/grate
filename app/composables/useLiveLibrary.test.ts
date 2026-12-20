@@ -23,16 +23,27 @@ const makeGame = (id: number, name: string): GameWithProviders =>
   }) as unknown as GameWithProviders;
 
 let libraryFetches = 0;
-registerEndpoint("/api/games", () => {
+let holdLibraryFetch: Promise<void> | undefined;
+registerEndpoint("/api/games", async () => {
   libraryFetches++;
+  await holdLibraryFetch;
   return { games: [makeGame(1, "Brotato"), makeGame(2, "Blue Prince")] };
+});
+
+let recentFetches = 0;
+registerEndpoint("/api/test/recent-games", () => {
+  recentFetches++;
+  return { games: [] };
 });
 
 const LiveLibrary = defineComponent({
   async setup() {
     // Before any await: composables lose their effect scope after one.
     useLiveLibrary();
-    await useFetch("/api/games", { key: "games" });
+    await Promise.all([
+      useFetch("/api/games", { key: "games" }),
+      useFetch("/api/test/recent-games", { key: "recent-games" }),
+    ]);
     return () => h("div");
   },
 });
@@ -59,6 +70,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  holdLibraryFetch = undefined;
   for (const component of mounted.splice(0)) component.unmount();
 });
 
@@ -104,5 +116,34 @@ describe("useLiveLibrary", () => {
 
     openSse();
     await vi.waitFor(() => expect(libraryFetches).toBe(fetchesBefore + 1));
+  });
+
+  it("refetches views that depend on a patched field", async () => {
+    await mountLiveLibrary();
+    const libraryFetchesBefore = libraryFetches;
+    const recentFetchesBefore = recentFetches;
+
+    emitGames({ patches: [{ id: 1, state: "PLAYING" }], changedIds: [] });
+    await settle();
+
+    expect(recentFetches).toBe(recentFetchesBefore + 1);
+    expect(libraryFetches).toBe(libraryFetchesBefore);
+  });
+
+  it("keeps a patch that arrives while the library is being refetched", async () => {
+    await mountLiveLibrary();
+    let release = () => {};
+    holdLibraryFetch = new Promise((resolve) => {
+      release = resolve;
+    });
+    const fetchesBefore = libraryFetches;
+
+    emitGames({ patches: [], changedIds: [2] });
+    await vi.waitFor(() => expect(libraryFetches).toBe(fetchesBefore + 1));
+    emitGames({ patches: [{ id: 1, state: "PLAYING" }], changedIds: [] });
+    release();
+    await settle();
+
+    expect(cachedGames()?.find((game) => game.id === 1)?.state).toBe("PLAYING");
   });
 });

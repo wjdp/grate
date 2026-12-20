@@ -523,6 +523,11 @@ export async function recordPlaytimes(
     const known = knownGames.get(userGame.appid);
     if (!known) {
       await updateOrCreateGame(userGame);
+      knownGames.set(userGame.appid, {
+        appId: userGame.appid,
+        playtimeForever: userGame.playtime_forever ?? null,
+        rTimeLastPlayed: userGame.rtime_last_played ?? null,
+      });
       gamesCreated++;
     } else if (
       known.playtimeForever !== (userGame.playtime_forever ?? null) ||

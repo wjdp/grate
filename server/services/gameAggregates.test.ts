@@ -219,6 +219,30 @@ describe("refreshGameAggregates", () => {
     expect(game.lastPlayedAt).toStrictEqual(now);
   });
 
+  it("caps a corrected lastPlayedAt at when the correction was recorded", async () => {
+    const gogGame = createGogGame({ playtimeMinutes: 90 });
+    const recordedAt = new Date("2026-12-20T09:30:00.000Z");
+    createPlaytimeCorrection({
+      provider: "gog",
+      providerId: gogGame.gogId,
+      snapshotId: null,
+      minutes: 45,
+      playedFrom: "2026-12",
+      playedTo: "2026-12",
+      createdAt: recordedAt,
+    });
+    await refreshGameAggregates(gogGame.gameId, new Date("2026-12-20T10:00Z"));
+    const library = captureLibraryEvents();
+
+    const game = await refreshGameAggregates(
+      gogGame.gameId,
+      new Date("2026-12-20T11:00Z"),
+    );
+
+    expect(game.lastPlayedAt).toStrictEqual(recordedAt);
+    expect(library.flush()).toStrictEqual([]);
+  });
+
   it("does not lower lastPlayedAt for an earlier correction", async () => {
     const lastPlayedAt = new Date("2024-06-01T00:00:00.000Z");
     const gogGame = createGogGame({ playtimeMinutes: 90, lastPlayedAt });

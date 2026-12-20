@@ -44,7 +44,12 @@ function latestCorrectedPlay(
         correction.playedTo,
         timezone,
       );
-      return latest > now ? now : latest;
+      // Play cannot postdate its own record, and a fixed cap keeps this
+      // stable, unlike capping at now, which moves on every refresh.
+      const recordedAt = correction.editedAt ?? correction.createdAt;
+      return new Date(
+        Math.min(latest.getTime(), recordedAt.getTime(), now.getTime()),
+      );
     })
     .reduce<Date | null>(maxDate, null);
 }

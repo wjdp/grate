@@ -724,6 +724,17 @@ describe("recordPlaytimes", () => {
     expect(records[0].playtimeForever).toBe(33);
   });
 
+  it("creates a game listed twice only once", async () => {
+    createSteamUser();
+    const userGame = generateUnownedFakeUserGame({ name: "Listed Twice" });
+    vi.mocked(getUserGames).mockResolvedValue([userGame, { ...userGame }]);
+
+    const result = await recordPlaytimes();
+
+    expect(result).toStrictEqual({ gamesCreated: 1, unknownGames: 0 });
+    expect(db.select().from(game).all()).toHaveLength(1);
+  });
+
   it("reports progress", async () => {
     createSteamUser();
     const existing = createSteamGame();

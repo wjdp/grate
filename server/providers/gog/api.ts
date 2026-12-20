@@ -147,8 +147,8 @@ export const GogGameDetailSchema = z.object({
     product: z.object({
       id: z.number(),
       title: z.string(),
-      globalReleaseDate: z.string().datetime({ offset: true }).optional(),
-      gogReleaseDate: z.string().datetime({ offset: true }).optional(),
+      globalReleaseDate: z.iso.datetime({ offset: true }).optional(),
+      gogReleaseDate: z.iso.datetime({ offset: true }).optional(),
       isVisibleInAccount: z.boolean(),
       hasProductCard: z.boolean(),
     }),

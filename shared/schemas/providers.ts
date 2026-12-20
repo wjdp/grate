@@ -15,5 +15,5 @@ export const steamIdentifyBodySchema = z.object({
 export const steamAuthBodySchema = z.object({
   apiKey: z.string().min(1),
   steamId: z.string().regex(/^\d{17}$/),
-  qrLoginId: z.string().uuid().optional(),
+  qrLoginId: z.uuid().optional(),
 });

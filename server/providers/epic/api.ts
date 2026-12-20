@@ -86,7 +86,7 @@ export const EpicTokenSchema = z
     displayName: z.string().optional(),
     client_id: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 
 export type EpicToken = z.infer<typeof EpicTokenSchema>;
 
@@ -96,7 +96,7 @@ const EpicErrorBodySchema = z
     errorMessage: z.string().optional(),
     continuationUrl: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 
 function epicErrorMessage(response: Response, body: unknown): string {
   const parsed = EpicErrorBodySchema.safeParse(body);
@@ -150,7 +150,7 @@ const EpicAccountSchema = z
     displayName: z.string(),
     country: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 
 export type EpicAccount = {
   id: string;
@@ -185,7 +185,7 @@ export const EpicLibraryRecordSchema = z
     acquisitionDate: z.string().optional(),
     platform: z.array(z.string()).optional(),
   })
-  .passthrough();
+  .loose();
 
 export type EpicLibraryRecord = z.infer<typeof EpicLibraryRecordSchema>;
 
@@ -194,10 +194,10 @@ const EpicLibraryPageSchema = z
     records: z.array(EpicLibraryRecordSchema),
     responseMetadata: z
       .object({ nextCursor: z.string().optional() })
-      .passthrough()
+      .loose()
       .optional(),
   })
-  .passthrough();
+  .loose();
 
 export async function getEpicLibraryItems(
   accessToken: string,
@@ -230,7 +230,7 @@ export const EpicCatalogItemSchema = z
     description: z.string().optional(),
     developer: z.string().optional(),
     categories: z
-      .array(z.object({ path: z.string() }).passthrough())
+      .array(z.object({ path: z.string() }).loose())
       .optional()
       .default([]),
     creationDate: z.string().optional(),
@@ -242,18 +242,19 @@ export const EpicCatalogItemSchema = z
             platform: z.array(z.string()).optional().default([]),
             compatibleApps: z.array(z.string()).optional(),
           })
-          .passthrough(),
+          .loose(),
       )
       .optional()
       .default([]),
     customAttributes: z
       .record(
+        z.string(),
         z
           .object({ type: z.string().optional(), value: z.string().optional() })
-          .passthrough(),
+          .loose(),
       )
       .optional(),
-    mainGameItem: z.object({ id: z.string() }).passthrough().optional(),
+    mainGameItem: z.object({ id: z.string() }).loose().optional(),
     keyImages: z
       .array(
         z
@@ -263,17 +264,17 @@ export const EpicCatalogItemSchema = z
             width: z.number().optional(),
             height: z.number().optional(),
           })
-          .passthrough(),
+          .loose(),
       )
       .optional()
       .default([]),
     entitlementType: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 
 export type EpicCatalogItem = z.infer<typeof EpicCatalogItemSchema>;
 
-const EpicCatalogResponseSchema = z.record(EpicCatalogItemSchema);
+const EpicCatalogResponseSchema = z.record(z.string(), EpicCatalogItemSchema);
 
 const CATALOG_BATCH_SIZE = 50;
 
@@ -315,7 +316,7 @@ const EpicStoreSlugSchema = z.object({
       catalogNs: z
         .object({
           mappings: z
-            .array(z.object({ pageSlug: z.string() }).passthrough())
+            .array(z.object({ pageSlug: z.string() }).loose())
             .nullable()
             .optional(),
         })
@@ -369,17 +370,17 @@ const EpicStoreContentSchema = z.object({
                   developer: z.array(z.string()).nullish(),
                   publisher: z.array(z.string()).nullish(),
                 })
-                .passthrough()
+                .loose()
                 .optional(),
               about: z
                 .object({ shortDescription: z.string().nullish() })
-                .passthrough()
+                .loose()
                 .optional(),
             })
-            .passthrough()
+            .loose()
             .optional(),
         })
-        .passthrough(),
+        .loose(),
     )
     .optional()
     .default([]),
@@ -427,7 +428,7 @@ export const EpicPlaytimeSchema = z
     artifactId: z.string(),
     totalTime: z.number(),
   })
-  .passthrough();
+  .loose();
 
 export type EpicPlaytime = z.infer<typeof EpicPlaytimeSchema>;
 
